@@ -33,20 +33,22 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
   const [canScrollRight, setCanScrollRight] = React.useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  useEffect(() => {
-    if (carouselRef.current) {
-      carouselRef.current.scrollLeft = initialScroll;
-      checkScrollability();
-    }
-  }, [initialScroll]);
-
-  const checkScrollability = () => {
+  const checkScrollability = useCallback(() => {
     if (carouselRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
       setCanScrollLeft(scrollLeft > 0);
       setCanScrollRight(scrollLeft < scrollWidth - clientWidth);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+    carousel.scrollLeft = initialScroll;
+    const observer = new ResizeObserver(checkScrollability);
+    observer.observe(carousel);
+    return () => observer.disconnect();
+  }, [initialScroll, checkScrollability]);
 
   const scrollLeft = () => {
     if (carouselRef.current) {
@@ -118,6 +120,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
         </div>
         <div className='mr-10 flex justify-end gap-2'>
           <button
+            aria-label="Scroll projects left"
             className='relative z-40 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 disabled:opacity-50'
             onClick={scrollLeft}
             disabled={!canScrollLeft}
@@ -125,6 +128,7 @@ export const Carousel = ({ items, initialScroll = 0 }: CarouselProps) => {
             <IconArrowNarrowLeft className='h-6 w-6 text-gray-500' />
           </button>
           <button
+            aria-label="Scroll projects right"
             className='relative z-40 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 disabled:opacity-50'
             onClick={scrollRight}
             disabled={!canScrollRight}
@@ -152,20 +156,21 @@ export const Card = ({ card, index, layout = false }: { card: Card; index: numbe
   }, [onCardClose, index]);
 
   useEffect(() => {
+    if (!open) return;
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         handleClose();
       }
     }
 
-    if (open) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'auto';
-    }
-
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [open, handleClose]);
 
   useOutsideClick(containerRef, () => handleClose());
@@ -204,7 +209,7 @@ export const Card = ({ card, index, layout = false }: { card: Card; index: numbe
               <div className='flex items-center gap-3 mt-4'>
                 <motion.p
                   layoutId={layout ? `title-${card.title}` : undefined}
-                  className='text-2xl font-semibold text-neutral-700 md:text-5xl dark:text-white'
+                  className='font-display text-2xl font-semibold text-neutral-700 md:text-5xl dark:text-white'
                 >
                   {card.title}
                 </motion.p>
@@ -231,14 +236,12 @@ export const Card = ({ card, index, layout = false }: { card: Card; index: numbe
           <motion.p
             layoutId={layout ? `category-${card.category}` : undefined}
             className='text-left text-sm font-medium text-white md:text-base'
-            style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
           >
             {card.category}
           </motion.p>
           <motion.p
             layoutId={layout ? `title-${card.title}` : undefined}
-            className='mt-2 max-w-xs text-left text-xl font-semibold [text-wrap:balance] text-white md:text-3xl'
-            style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+            className='font-display mt-2 max-w-xs text-left text-xl font-semibold [text-wrap:balance] text-white md:text-3xl'
           >
             {card.title}
           </motion.p>

@@ -1,25 +1,81 @@
 @import 'tailwindcss';
+@import './portfolio.css';
 
-* {
-  font-family: var(--font-geist), 'Geist Sans', system-ui, sans-serif;
-}
+@layer base {
+  body {
+    font-family: var(--font-urbanist), system-ui, sans-serif;
+    color-scheme: dark;
+  }
 
-body {
-  font-family: var(--font-geist), 'Geist Sans', system-ui, sans-serif;
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-brandon), system-ui, sans-serif;
+  }
 }
 
 html,
 body {
   overflow-x: clip; /* modern alternative to hidden */
   max-width: 100%;
+}
+
+html {
   scrollbar-gutter: stable;
+  scroll-padding-top: var(--portfolio-nav-height);
+}
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .dialog-slide-in {
+    animation: dialog-slide-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .project-dialog {
+    animation: project-dialog-in 300ms ease-out both;
+  }
+
+  .video-dialog {
+    animation: video-dialog-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+}
+
+@keyframes dialog-slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes project-dialog-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes video-dialog-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes terminal-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes map-pin-pulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.18; }
 }
 
 @theme inline {
   /* Configure your theme variables here */
-  --font-display: var(--font-geist), 'Geist Sans', system-ui, sans-serif;
-  --font-sans: var(--font-geist), 'Geist Sans', system-ui, sans-serif;
-  --font-geist: var(--font-geist), 'Geist Sans', system-ui, sans-serif;
+  --font-display: var(--font-brandon), system-ui, sans-serif;
+  --font-sans: var(--font-urbanist), system-ui, sans-serif;
+  --font-terminal: var(--font-geist-sans), system-ui, sans-serif;
   --color-primary-500: oklch(0.84 0.18 117.33);
   --spacing: 0.25rem;
   --slate-800: #1e293b;
@@ -186,7 +242,7 @@ body {
 
 /* ── Respect reduced-motion preference ── */
 @media (prefers-reduced-motion: reduce) {
-  .grid-bg {
+  .grid-plane {
     transition: none;
     transform: none !important;
   }

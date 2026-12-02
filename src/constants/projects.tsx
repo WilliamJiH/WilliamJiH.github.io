@@ -1,10 +1,12 @@
 import React from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { ProjectCard } from '@/types';
 import { VideoPopup } from '@/components/ui/video-popup';
 import { FaGithub } from 'react-icons/fa';
-import { CodeBlock } from '@/components/ui/code-block';
 import { ContainerScroll } from '@/components/ui/container-scroll-animation';
+
+const CodeBlock = dynamic(() => import('@/components/ui/code-block').then((module) => module.CodeBlock));
 
 export const PROJECT_CARDS: ProjectCard[] = [
   {
@@ -26,8 +28,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     content: (
       <div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           This modern, responsive personal portfolio showcases my journey as a software engineer through an immersive
           digital experience. Built from the ground up with Next.js, TypeScript, and Tailwind CSS, the site leverages
@@ -41,18 +42,17 @@ export const PROJECT_CARDS: ProjectCard[] = [
         </p>
         <div className='mt-16 mb-12 clear-both'>
           <div className='relative z-10 py-4'>
-            <ContainerScroll
-              titleComponent=""
-            >
-            <Image
-              src='/Personal-Website.png'
-              alt='Personal Website Screenshot'
-              width={1200}
-              height={800}
-              className='w-full h-full object-cover'
-              draggable={false}
-            />
-          </ContainerScroll>
+            <ContainerScroll titleComponent="">
+              <Image
+                src='/Personal-Website.png'
+                alt='Personal Website Screenshot'
+                width={1200}
+                height={800}
+                sizes='(min-width: 1024px) 840px, 90vw'
+                className='h-full w-full object-cover'
+                draggable={false}
+              />
+            </ContainerScroll>
           </div>
         </div>
       </div>
@@ -77,8 +77,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     content: (
       <div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           Campus Eats is a student-led startup on a mission to transform the campus dining experience through an
           all-in-one mobile platform. Beyond our core Grab and Go central delivery system, we offer dine-in student
@@ -90,13 +89,12 @@ export const PROJECT_CARDS: ProjectCard[] = [
             imageSrc='/campus-eats-mobile.png'
             imageAlt='Campus Eats Mobile App Interface'
             youtubeEmbedUrl='https://www.youtube.com/embed/nSsBSv1q4Bc?si=DyvdCw1yVjZgHYLX'
-            hoverText='Watch our Full Demo'
+            title='Watch the Campus Eats demo'
             className='max-w-3xl w-full'
           />
         </div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           We address the limitations of in-person-only ordering and the high fees of traditional delivery apps by
           offering a streamlined, affordable alternative. Through Campus Eats, students can browse menus, order ahead,
@@ -125,8 +123,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
     content: (
       <div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           Savi Finance is redefining how people manage money—by helping users align their finances with their life
           goals. Instead of chasing wealth for its own sake, Savi empowers individuals to make intentional, stress-free
@@ -134,8 +131,7 @@ export const PROJECT_CARDS: ProjectCard[] = [
         </p>
         <br />
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           Built on simplicity, collaboration, and completeness, Savi is a one-stop platform for everything from
           budgeting and expense splitting to tracking investments in crypto, stocks, and more. Our mission is to make
@@ -146,13 +142,12 @@ export const PROJECT_CARDS: ProjectCard[] = [
             imageSrc='/Savi-Architecture.png'
             imageAlt='Savi Finance Architecture Diagram'
             youtubeEmbedUrl='https://www.youtube.com/embed/1viQPZJ-nL8?si=I7BlcTsj8Qr7gYza'
-            hoverText='Watch our Full Demo'
+            title='Watch the Savi Finance demo'
             className='max-w-3xl w-full'
           />
         </div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           In this project, I contributed to the design and development of the Crypto Wallet Tracking feature within the
           Savi Finance platform. Our goal was to allow users to track and manage their cryptocurrency assets across
@@ -215,12 +210,12 @@ export const cryptoAccountSchema = gql\`
   }
   
   extend type Mutation {
-    addCryptoAccount(input: AddCryptoAccountInput!): CryptoAccount)
+    addCryptoAccount(input: AddCryptoAccountInput!): CryptoAccount
     deleteCryptoAccount(accountId: DocumentId!): String
   }
   
   input AddCryptoAccountInput {
-    uesrId: DocumentId!
+    userId: DocumentId!
     provider: String!
     accessToken: String!
     accountId: String
@@ -234,8 +229,7 @@ export const cryptoAccountSchema = gql\`
           />
         </div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           To support this at the data level, I led the introduction of two new data models: CryptoAccount and
           CryptoTransaction. Instead of retrofitting our existing account schema—which would have tightly coupled crypto
@@ -256,8 +250,7 @@ export const cryptoAccountSchema = gql\`
           />
         </div>
         <p
-          className='text-neutral-600 dark:text-neutral-400 text-sm md:text-lg max-w-3xl mx-auto'
-          style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
+          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
         >
           Throughout this process, I also conducted several trade-off analyses, such as whether to reuse the existing
           sba-account-api versus building a new dedicated service. While reusing code had short-term development
@@ -270,16 +263,16 @@ export const cryptoAccountSchema = gql\`
         <div className='my-6 max-w-3xl mx-auto'>
           <div className='relative w-full' style={{ paddingBottom: '56.25%' /* 16:9 aspect ratio */ }}>
             <iframe
-              className='absolute inset-0 w-full h-full rounded-lg'
+              className='absolute inset-0 w-full h-full rounded-lg border-0'
               src='https://www.youtube.com/embed/N4ybVBGchrM'
               title='Backend Crypto RPC API Integration Demo'
-              frameBorder='0'
+              loading='lazy'
               allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
               referrerPolicy='strict-origin-when-cross-origin'
               allowFullScreen
             />
           </div>
-          <p className='text-center text-neutral-600 dark:text-neutral-400 text-sm md:text-base mt-3 font-medium'>
+          <p className='text-center text-neutral-400 text-base md:text-lg mt-3 font-medium'>
             Backend Crypto RPC API Integration Demo
           </p>
         </div>

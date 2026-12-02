@@ -1,6 +1,7 @@
 "use client";
-import React, { useRef } from "react";
-import { useScroll, useTransform, motion, MotionValue } from "motion/react";
+import React, { useContext, useRef } from "react";
+import { useScroll, useTransform, useReducedMotion, motion, MotionValue } from "motion/react";
+import { ModalScrollContext } from "@/components/ui/animated-modal";
 
 export const ContainerScroll = ({
   titleComponent,
@@ -10,7 +11,10 @@ export const ContainerScroll = ({
   children: React.ReactNode;
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollContainer = useContext(ModalScrollContext);
+  const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
+    container: scrollContainer,
     target: containerRef,
     offset: ["start 0.9", "end 0.1"]
   });
@@ -46,8 +50,8 @@ export const ContainerScroll = ({
           perspective: "1000px",
         }}
       >
-        <Header translate={translate} titleComponent={titleComponent} />
-        <Card rotate={rotate} translate={translate} scale={scale}>
+        <Header translate={reduceMotion ? undefined : translate} titleComponent={titleComponent} />
+        <Card rotate={reduceMotion ? undefined : rotate} scale={reduceMotion ? undefined : scale}>
           {children}
         </Card>
       </div>
@@ -59,7 +63,7 @@ export const Header = ({
   translate, 
   titleComponent 
 }: {
-  translate: MotionValue<number>;
+  translate?: MotionValue<number>;
   titleComponent: string | React.ReactNode;
 }) => {
   return (
@@ -79,9 +83,8 @@ export const Card = ({
   scale,
   children,
 }: {
-  rotate: MotionValue<number>;
-  scale: MotionValue<number>;
-  translate: MotionValue<number>;
+  rotate?: MotionValue<number>;
+  scale?: MotionValue<number>;
   children: React.ReactNode;
 }) => {
   return (

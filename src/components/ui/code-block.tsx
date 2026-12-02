@@ -31,17 +31,24 @@ export const CodeBlock = ({
   highlightLines = [],
   tabs = [],
 }: CodeBlockProps) => {
-  const [copied, setCopied] = React.useState(false);
+  const [copyStatus, setCopyStatus] = React.useState<'idle' | 'copied' | 'failed'>('idle');
   const [activeTab, setActiveTab] = React.useState(0);
+  const copyTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const tabsExist = tabs.length > 0;
 
+  React.useEffect(() => () => clearTimeout(copyTimer.current), []);
+
   const copyToClipboard = async () => {
     const textToCopy = tabsExist ? tabs[activeTab].code : code;
-    if (textToCopy) {
+    if (!textToCopy) return;
+    clearTimeout(copyTimer.current);
+    try {
       await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopyStatus('copied');
+      copyTimer.current = setTimeout(() => setCopyStatus('idle'), 2000);
+    } catch {
+      setCopyStatus('failed');
     }
   };
 
@@ -54,7 +61,7 @@ export const CodeBlock = ({
     : highlightLines;
 
   return (
-    <div className="relative w-full rounded-lg bg-slate-900 p-4 font-mono text-sm">
+    <div className="relative w-full rounded-lg bg-slate-900 p-4 text-sm">
       <div className="flex flex-col gap-2">
         {tabsExist && (
           <div className="flex  overflow-x-auto">
@@ -74,24 +81,32 @@ export const CodeBlock = ({
           </div>
         )}
         {!tabsExist && filename && (
-          <div className="flex justify-between items-center py-2">
-            <div className="text-xs text-zinc-400">{filename}</div>
+          <div className="flex justify-between items-center gap-2">
+            <div className="min-w-0 wrap-anywhere text-xs text-zinc-400">{filename}</div>
             <button
+              type="button"
+              aria-label="Copy code"
               onClick={copyToClipboard}
-              className="flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors font-sans"
+              className="grid size-11 shrink-0 cursor-pointer place-items-center text-zinc-300 hover:text-white"
             >
-              {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+              {copyStatus === 'copied' ? <IconCheck size={16} /> : <IconCopy size={16} />}
             </button>
           </div>
         )}
+        <p role="status" className={copyStatus === 'failed' ? 'text-xs text-zinc-300' : 'sr-only'}>
+          {copyStatus === 'copied' && 'Code copied.'}
+          {copyStatus === 'failed' && 'Clipboard unavailable. Select and copy the code manually.'}
+        </p>
       </div>
       <SyntaxHighlighter
         language={activeLanguage}
         style={atomDark}
+        codeTagProps={{ style: { fontFamily: "inherit" } }}
         customStyle={{
           margin: 0,
           padding: 0,
           background: "transparent",
+          fontFamily: "var(--font-geist-mono), monospace",
           fontSize: "0.875rem", // text-sm equivalent
         }}
         wrapLines={true}

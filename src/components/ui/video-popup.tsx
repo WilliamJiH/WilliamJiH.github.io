@@ -1,115 +1,77 @@
 'use client';
 
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useId, useState } from 'react';
 import Image from 'next/image';
+import { Play } from 'lucide-react';
+import { Modal } from '@/components/ui/animated-modal';
 
 interface VideoPopupProps {
   imageSrc: string;
   imageAlt: string;
   youtubeEmbedUrl: string;
-  hoverText?: string;
+  title: string;
   className?: string;
 }
 
-export const VideoPopup: React.FC<VideoPopupProps> = ({
+export function VideoPopup({
   imageSrc,
   imageAlt,
   youtubeEmbedUrl,
-  hoverText = "Watch Demo",
-  className = ""
-}) => {
-  const [isVideoOpen, setIsVideoOpen] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+  title,
+  className = '',
+}: VideoPopupProps) {
+  const [open, setOpen] = useState(false);
+  const titleId = useId();
+  const embed = new URL(youtubeEmbedUrl);
+  const videoId = embed.pathname.split('/').filter(Boolean).at(-1);
+  embed.searchParams.set('autoplay', '1');
 
   return (
-    <>
-      {/* Image with hover effect */}
-      <div 
-        className={`relative cursor-pointer ${className}`}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        onClick={() => setIsVideoOpen(true)}
+    <div className={className}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={title}
+        aria-haspopup="dialog"
+        className="group/video relative block w-full cursor-pointer rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan-400"
       >
-        <Image 
-          src={imageSrc} 
+        <Image
+          src={imageSrc}
           alt={imageAlt}
           width={800}
           height={600}
-          className='w-full h-auto rounded-lg shadow-lg transition-transform duration-300 hover:scale-105'
+          sizes="(min-width: 1024px) 768px, 90vw"
+          className="h-auto w-full rounded-lg shadow-lg motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover/video:scale-105"
         />
-        
-        {/* Hover overlay */}
-        <AnimatePresence>
-          {isHovered && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className='absolute inset-0 bg-black/60 rounded-lg flex items-center justify-center'
-            >
-              <div className='text-center'>
-                <div className='bg-white/20 backdrop-blur-sm rounded-full p-4 mb-2 mx-auto w-fit'>
-                  <svg 
-                    className='w-8 h-8 text-white' 
-                    fill='currentColor' 
-                    viewBox='0 0 24 24'
-                  >
-                    <path d='M8 5v14l11-7z'/>
-                  </svg>
-                </div>
-                <p className='text-white font-medium text-lg'>{hoverText}</p>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+        <span aria-hidden="true" className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-black/60 text-white opacity-0 group-hover/video:opacity-100 group-focus-visible/video:opacity-100 motion-safe:transition-opacity motion-safe:duration-200">
+          <span className="mb-2 rounded-full bg-white/20 p-4 backdrop-blur-sm"><Play size={32} fill="currentColor" /></span>
+          <span className="text-lg font-medium">Watch our Full Demo</span>
+        </span>
+      </button>
 
-      {/* Video popup modal */}
-      <AnimatePresence>
-        {isVideoOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className='fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4'
-            onClick={() => setIsVideoOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ type: "spring", duration: 0.5 }}
-              className='relative max-w-4xl w-full'
-              onClick={(e) => e.stopPropagation()}
+      {open && (
+        <Modal className="max-w-4xl" labelledBy={titleId} closeLabel="Close video" onClose={() => setOpen(false)}>
+          <div>
+            <h5 id={titleId} className="sr-only">{title}</h5>
+            <iframe
+              className="aspect-video w-full rounded-lg border-0"
+              src={embed.toString()}
+              title={title}
+              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+            <a
+              href={'https://www.youtube.com/watch?v=' + videoId}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-11 items-center text-sm text-cyan-300 underline"
             >
-              {/* Close button */}
-              <button
-                onClick={() => setIsVideoOpen(false)}
-                className='absolute -top-10 right-0 text-white hover:text-gray-300 transition-colors z-10'
-              >
-                <svg className='w-8 h-8' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
-                </svg>
-              </button>
-              
-              {/* Video iframe */}
-              <div className='relative w-full' style={{ paddingBottom: '56.25%' /* 16:9 aspect ratio */ }}>
-                <iframe
-                  className='absolute inset-0 w-full h-full rounded-lg'
-                  src={`${youtubeEmbedUrl}&autoplay=1`}
-                  title="YouTube video player"
-                  frameBorder="0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+              Open on YouTube
+            </a>
+          </div>
+        </Modal>
+      )}
+    </div>
   );
-};
+}

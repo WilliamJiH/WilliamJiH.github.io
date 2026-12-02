@@ -1,20 +1,21 @@
 'use client';
 
 import React, { useRef, useMemo, useEffect, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, Line } from '@react-three/drei';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Line } from '@react-three/drei';
 import * as THREE from 'three';
+import { drawLandRing, loadLandRings } from '@/lib/world-map';
 
 // ── Constants ──────────────────────────────────────────────
 const GLOBE_RADIUS = 1.8;
 const ROTATION_SPEED = 0.08;
 
 const COLORS = {
-  land: '#00d4ff',
+  land: '#d8b2ff',
   grid: '#0a2040',
-  marker: '#00d4ff',
-  arc: '#00d4ff',
-  atmosphere: [0, 0.75, 1.0] as const,
+  marker: '#d8b2ff',
+  arc: '#d8b2ff',
+  atmosphere: [0.59, 0.27, 1.0] as const,
 };
 
 interface City {
@@ -76,206 +77,90 @@ function createArcPoints(from: City, to: City, segments = 64): [number, number, 
   return pts;
 }
 
-// ── Land mass: filled polygons + outlines (fetched from CDN) ──
+// ── Land mass: filled polygons and outlines ──
 function LandMass() {
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
-  const [outlineGeo, setOutlineGeo] = useState<THREE.BufferGeometry | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let landTexture: THREE.CanvasTexture | undefined;
 
-    (async () => {
-      try {
-        const res = await fetch(
-          'https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json',
-        );
-        const topo = await res.json();
-        const { arcs: rawArcs, transform } = topo;
-        const { scale, translate } = transform;
+    loadLandRings().then(rings => {
+      if (cancelled) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
 
-        // Delta-decode arcs → absolute [lng, lat]
-        const decoded: [number, number][][] = rawArcs.map(
-          (arc: number[][]) => {
-            let x = 0,
-              y = 0;
-            return arc.map(([dx, dy]: number[]) => {
-              x += dx;
-              y += dy;
-              return [
-                x * scale[0] + translate[0],
-                y * scale[1] + translate[1],
-              ] as [number, number];
-            });
-          },
-        );
+      for (const ring of rings) drawLandRing(ctx, ring);
+      const mask = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = COLORS.land;
 
-        // ── Build a canvas texture with filled land ──
-        const W = 2048, H = 1024;
-        const canvas = document.createElement('canvas');
-        canvas.width = W;
-        canvas.height = H;
-        const ctx = canvas.getContext('2d')!;
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(0, 212, 255, 0.18)';
-
-        function getRingCoords(arcIndices: number[]): [number, number][] {
-          const coords: [number, number][] = [];
-          for (const idx of arcIndices) {
-            const arc = idx >= 0 ? decoded[idx] : [...decoded[~idx]].reverse();
-            for (let i = 0; i < arc.length; i++) {
-              if (i === 0 && coords.length > 0) continue; // skip duplicate join point
-              coords.push(arc[i]);
-            }
-          }
-          return coords;
-        }
-
-        function drawRing(coords: [number, number][]) {
+      for (let y = 9; y < canvas.height; y += 12) {
+        // Increase longitudinal spacing near the poles to keep dot density even.
+        const latitudeScale = Math.sin(y * Math.PI / canvas.height);
+        const columns = Math.max(3, Math.round(170 * latitudeScale));
+        const step = canvas.width / columns;
+        const radiusX = Math.min(step / 3, 1.6 / latitudeScale);
+        for (let x = step / 2; x < canvas.width; x += step) {
+          const alpha = mask[(y * canvas.width + Math.floor(x)) * 4 + 3];
+          if (alpha < 128) continue;
           ctx.beginPath();
-          for (let i = 0; i < coords.length; i++) {
-            const [lng, lat] = coords[i];
-            const x = ((lng + 180) / 360) * W;
-            const y = ((90 - lat) / 180) * H;
-            if (i === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.closePath();
+          ctx.ellipse(x, y, radiusX, 1.6, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        function walkCanvas(g: any) {
-          if (g.type === 'GeometryCollection') g.geometries.forEach(walkCanvas);
-          else if (g.type === 'Polygon') drawRing(getRingCoords(g.arcs[0]));
-          else if (g.type === 'MultiPolygon')
-            g.arcs.forEach((poly: number[][]) => drawRing(getRingCoords(poly[0])));
-        }
-
-        walkCanvas(topo.objects.land);
-
-        // ── Build outline geometry ──
-        const pts: number[] = [];
-
-        function addArc(idx: number) {
-          const arc = idx >= 0 ? decoded[idx] : [...decoded[~idx]].reverse();
-          for (let i = 0; i < arc.length - 1; i++) {
-            const a = latLngToVec3(arc[i][1], arc[i][0]);
-            const b = latLngToVec3(arc[i + 1][1], arc[i + 1][0]);
-            pts.push(a.x, a.y, a.z, b.x, b.y, b.z);
-          }
-        }
-
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        function walkOutline(g: any) {
-          if (g.type === 'GeometryCollection') g.geometries.forEach(walkOutline);
-          else if (g.type === 'Polygon')
-            g.arcs.forEach((r: number[]) => r.forEach(addArc));
-          else if (g.type === 'MultiPolygon')
-            g.arcs.forEach((p: number[][]) =>
-              p.forEach((r: number[]) => r.forEach(addArc)),
-            );
-        }
-
-        walkOutline(topo.objects.land);
-
-        if (!cancelled) {
-          const tex = new THREE.CanvasTexture(canvas);
-          setTexture(tex);
-
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-          setOutlineGeo(geo);
-        }
-      } catch (err) {
-        console.error('Globe: failed to load land data', err);
       }
-    })();
 
-    return () => { cancelled = true; };
+      landTexture = new THREE.CanvasTexture(canvas);
+      landTexture.colorSpace = THREE.SRGBColorSpace;
+      setTexture(landTexture);
+    }).catch(() => {
+      // City markers and connections render independently of the land texture.
+    });
+
+    return () => {
+      cancelled = true;
+      landTexture?.dispose();
+    };
   }, []);
 
+  if (!texture) return null;
   return (
-    <>
-      {/* Back-side land — faint, renders first */}
-      {texture && (
-        <mesh renderOrder={0}>
-          <sphereGeometry args={[GLOBE_RADIUS * 0.997, 64, 64]} />
-          <meshBasicMaterial map={texture} transparent depthWrite={false} opacity={0.15} side={THREE.BackSide} />
-        </mesh>
-      )}
-      {/* Front-side land — solid, covers the back */}
-      {texture && (
-        <mesh renderOrder={1}>
-          <sphereGeometry args={[GLOBE_RADIUS * 0.999, 64, 64]} />
-          <meshBasicMaterial map={texture} transparent depthWrite={true} side={THREE.FrontSide} />
-        </mesh>
-      )}
-      {/* Land outlines for definition */}
-      {outlineGeo && (
-        <lineSegments geometry={outlineGeo}>
-          <lineBasicMaterial color={COLORS.land} transparent opacity={0.45} />
-        </lineSegments>
-      )}
-    </>
+    <mesh renderOrder={1}>
+      <sphereGeometry args={[GLOBE_RADIUS * 0.999, 64, 64]} />
+      <meshBasicMaterial map={texture} transparent opacity={0.72} depthWrite={false} />
+    </mesh>
   );
 }
 
-// ── City marker with pulsing ring + label (label on hover only) ──
-function CityMarker({
-  city,
-  groupRef,
-}: {
+function CityMarker({ city, markerRef, reducedMotion }: {
   city: City;
-  groupRef: React.RefObject<THREE.Group | null>;
+  reducedMotion: boolean;
+  markerRef: (marker: THREE.Group | null) => void;
 }) {
-  const ref = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
-  const labelRef = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState(false);
-  const isFrontSide = useRef(true);
-  const pos = useMemo(
+  const position = useMemo(
     () => latLngToVec3(city.lat, city.lng, GLOBE_RADIUS * 1.005),
     [city],
   );
-  const { camera } = useThree();
 
   useFrame(({ clock }) => {
-    if (!ref.current || !groupRef.current) return;
-
-    // Pulse ring
-    if (ringRef.current) {
-      const s = 1 + Math.sin(clock.elapsedTime * 2.5) * 0.25;
-      ringRef.current.scale.set(s, s, s);
-    }
-
-    // Track front/back side for label visibility
-    const wp = new THREE.Vector3();
-    ref.current.getWorldPosition(wp);
-    const dot = camera.position.clone().normalize().dot(wp.clone().normalize());
-    isFrontSide.current = dot > 0.15;
-
-    // Show label only when hovered AND on front side
-    if (labelRef.current) {
-      labelRef.current.style.opacity = hovered && isFrontSide.current ? '1' : '0';
-    }
+    ringRef.current?.scale.setScalar(reducedMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 2.5) * 0.25);
   });
 
   return (
-    <group ref={ref} position={pos}>
-      {/* Invisible hit area (larger sphere for easier hover) */}
-      <mesh
-        onPointerEnter={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
-        onPointerLeave={() => { setHovered(false); document.body.style.cursor = 'auto'; }}
-      >
+    <group ref={markerRef} name={city.name} position={position}>
+      {/* The original invisible hit sphere also masked the pulse ring. */}
+      <mesh>
         <sphereGeometry args={[0.06, 12, 12]} />
         <meshBasicMaterial transparent opacity={0} />
       </mesh>
-      {/* Bright marker dot */}
       <mesh>
         <sphereGeometry args={[0.02, 12, 12]} />
         <meshBasicMaterial color={COLORS.marker} />
       </mesh>
-      {/* Pulsing ring */}
       <mesh ref={ringRef} rotation={[Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.03, 0.05, 24]} />
         <meshBasicMaterial
@@ -285,27 +170,6 @@ function CityMarker({
           side={THREE.DoubleSide}
         />
       </mesh>
-      {/* Floating label — hidden by default, shown on hover */}
-      <Html center distanceFactor={6.5} style={{ pointerEvents: 'none' }}>
-        <div
-          ref={labelRef}
-          style={{
-            color: '#00d4ff',
-            fontSize: '7px',
-            fontFamily: 'var(--font-brandon), system-ui, sans-serif',
-            letterSpacing: '0.12em',
-            whiteSpace: 'nowrap',
-            background: 'rgba(0, 8, 20, 0.75)',
-            border: '1px solid rgba(0, 212, 255, 0.3)',
-            padding: '1px 4px',
-            marginTop: '-18px',
-            opacity: 0,
-            transition: 'opacity 0.3s',
-          }}
-        >
-          {city.name}
-        </div>
-      </Html>
     </group>
   );
 }
@@ -325,9 +189,9 @@ function ConnectionArcs() {
           key={i}
           points={pts}
           color={COLORS.arc}
-          lineWidth={1.2}
+          lineWidth={0.8}
           transparent
-          opacity={0.3}
+          opacity={0.16}
         />
       ))}
     </>
@@ -351,7 +215,7 @@ const atmosphereFragment = /* glsl */ `
   varying vec3 vViewDir;
   void main() {
     float fresnel = 1.0 - abs(dot(vViewDir, vWorldNormal));
-    float intensity = pow(fresnel, 3.0) * 0.2;
+    float intensity = pow(fresnel, 3.0) * 0.15;
     gl_FragColor = vec4(${COLORS.atmosphere.join(',')}, intensity);
   }
 `;
@@ -359,7 +223,7 @@ const atmosphereFragment = /* glsl */ `
 function Atmosphere() {
   return (
     <mesh>
-      <sphereGeometry args={[GLOBE_RADIUS * 1.12, 64, 64]} />
+      <sphereGeometry args={[GLOBE_RADIUS * 1.022, 64, 64]} />
       <shaderMaterial
         transparent
         depthWrite={false}
@@ -372,30 +236,71 @@ function Atmosphere() {
 }
 
 // ── Assembled scene ─────────────────────────────────────────
-function GlobeScene() {
+function GlobeScene({ pointerRef, tooltipRef, reducedMotion }: {
+  reducedMotion: boolean;
+  pointerRef: React.RefObject<{ x: number; y: number } | null>;
+  tooltipRef: React.RefObject<HTMLDivElement | null>;
+}) {
   const groupRef = useRef<THREE.Group>(null);
-  const prefersReducedMotion = useRef(false);
+  const markerRefs = useRef<(THREE.Group | null)[]>([]);
+  const projected = useMemo(() => new THREE.Vector3(), []);
 
-  useEffect(() => {
-    prefersReducedMotion.current = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-  }, []);
+  useFrame(({ camera, size }, delta) => {
+    const group = groupRef.current;
+    const tooltip = tooltipRef.current;
+    if (!group || !tooltip) return;
 
-  useFrame((_, delta) => {
-    if (groupRef.current && !prefersReducedMotion.current) {
-      groupRef.current.rotation.y += delta * ROTATION_SPEED;
+    if (!reducedMotion) group.rotation.y += delta * ROTATION_SPEED;
+    const pointer = pointerRef.current;
+    if (!pointer) {
+      tooltip.hidden = true;
+      return;
+    }
+
+    group.updateWorldMatrix(true, false);
+
+    let closestDistance = 12 ** 2;
+    let closestCity: City | undefined;
+    let closestX = 0;
+    let closestY = 0;
+
+    markerRefs.current.forEach((marker, index) => {
+      if (!marker) return;
+
+      projected.copy(marker.position).applyMatrix4(group.matrixWorld).project(camera);
+      const x = (projected.x + 1) * size.width / 2;
+      const y = (1 - projected.y) * size.height / 2;
+      const distance = (x - pointer.x) ** 2 + (y - pointer.y) ** 2;
+      if (distance >= closestDistance) return;
+
+      closestDistance = distance;
+      closestCity = CITIES[index];
+      closestX = x;
+      closestY = y;
+    });
+
+    tooltip.hidden = !closestCity;
+    if (closestCity) {
+      if (tooltip.textContent !== closestCity.name) tooltip.textContent = closestCity.name;
+      const halfWidth = tooltip.offsetWidth / 2;
+      tooltip.style.left = Math.max(halfWidth, Math.min(size.width - halfWidth, closestX)) + 'px';
+      tooltip.style.top = (closestY - 10) + 'px';
     }
   });
 
   return (
     <>
       {/* Rotating globe group */}
-      <group ref={groupRef} rotation={[0.1, -0.3, 0]}>
+      <group ref={groupRef} rotation={[0.1, -2.35, 0.08]}>
         <LandMass />
         <ConnectionArcs />
-        {CITIES.map((city) => (
-          <CityMarker key={city.name} city={city} groupRef={groupRef} />
+        {CITIES.map((city, index) => (
+          <CityMarker
+            key={city.name}
+            city={city}
+            reducedMotion={reducedMotion}
+            markerRef={(marker) => { markerRefs.current[index] = marker; }}
+          />
         ))}
       </group>
       {/* Atmosphere sits outside the rotating group for correct Fresnel */}
@@ -408,36 +313,53 @@ function GlobeScene() {
 function isWebGLAvailable(): boolean {
   try {
     const canvas = document.createElement('canvas');
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext('webgl') || canvas.getContext('experimental-webgl'))
-    );
+    const gl = canvas.getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
   } catch {
     return false;
   }
 }
 
 // ── Main export ─────────────────────────────────────────────
-export default function SciFiGlobe() {
-  const [supported, setSupported] = useState(true);
-
-  useEffect(() => {
-    if (!isWebGLAvailable()) setSupported(false);
-  }, []);
+export default function SciFiGlobe({ reducedMotion }: { reducedMotion: boolean }) {
+  const [supported, setSupported] = useState(isWebGLAvailable);
+  const invalidate = useRef<(() => void) | undefined>(undefined);
+  const pointerRef = useRef<{ x: number; y: number } | null>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
 
   if (!supported) return null; // Graceful fallback — hide globe if no WebGL
 
   return (
-    <div className='w-full h-full'>
+    <div
+      className="relative h-full w-full"
+      onPointerMove={(event) => {
+        const { left, top } = event.currentTarget.getBoundingClientRect();
+        pointerRef.current = { x: event.clientX - left, y: event.clientY - top };
+        invalidate.current?.();
+      }}
+      onPointerLeave={() => { pointerRef.current = null; invalidate.current?.(); }}
+    >
       <Canvas
+        frameloop={reducedMotion ? 'demand' : 'always'}
+        dpr={[1, 1.5]}
         camera={{ position: [0, 0.3, 5.5], fov: 45 }}
         style={{ background: 'transparent' }}
         gl={{ alpha: true, antialias: true, failIfMajorPerformanceCaveat: false }}
-        onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
+        onCreated={({ gl, invalidate: scheduleFrame }) => {
+          gl.setClearColor(0x000000, 0);
+          invalidate.current = scheduleFrame;
+        }}
         onError={() => setSupported(false)}
       >
-        <GlobeScene />
+        <GlobeScene pointerRef={pointerRef} tooltipRef={tooltipRef} reducedMotion={reducedMotion} />
       </Canvas>
+      <div
+        ref={tooltipRef}
+        hidden
+        className="pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap border border-accent/30 bg-portfolio-panel px-2 py-1 text-xs tracking-wide text-accent-soft"
+      />
     </div>
   );
 }

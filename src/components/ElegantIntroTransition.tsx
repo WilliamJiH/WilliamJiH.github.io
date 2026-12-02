@@ -1,177 +1,93 @@
-'use client';
+﻿'use client';
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import styles from './ElegantIntroTransition.module.css';
 
-interface ElegantIntroTransitionProps {
-  onComplete: () => void;
-}
+const STARS = [
+  [12.8, 31, 2.5], [15.6, 21, 1.5], [19.4, 36, 1.2], [25.7, 30.5, 1.7],
+  [28.8, 43.5, 2.6], [34.9, 9.8, 1.4], [50.1, 31.2, 1.4], [57.8, 41.5, 2.2],
+  [72.2, 37.9, 2.6], [76.6, 21.4, 2.1], [77.7, 36.8, 1.3], [82, 31, 1.4],
+  [89.4, 33.1, 1.2], [71.3, 14.5, 1.1], [32.9, 24.3, 1.1], [63, 22.9, 1.1],
+] as const;
 
-const ACCENT = '#00d4ff';
-const ACCENT_DIM = 'rgba(0, 212, 255, 0.15)';
-const ACCENT_LABEL = 'rgba(0, 212, 255, 0.5)';
-const GLOW = 'rgba(0, 212, 255, 0.6)';
-
-const LOAD_DURATION = 2800; // ms 0 → 100 %
-const EXIT_DELAY = 350; // pause at 100 %
-const EXIT_DURATION = 700; // fade-out
-
-const BAR_HEIGHTS = [0.35, 0.55, 0.75, 1, 0.6]; // normalised signal bar heights
-
-export const ElegantIntroTransition: React.FC<ElegantIntroTransitionProps> = ({ onComplete }) => {
-  const [progress, setProgress] = useState(0);
-  const [phase, setPhase] = useState<'loading' | 'exit' | 'complete'>('loading');
-  const startRef = useRef(0);
-  const rafRef = useRef(0);
-
-  // Check reduced-motion preference
-  const prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const finish = useCallback(() => {
-    setPhase('complete');
-    onComplete();
-  }, [onComplete]);
+export function ElegantIntroTransition() {
+  const overlay = useRef<HTMLDivElement>(null);
+  const [complete, setComplete] = useState(false);
 
   useEffect(() => {
-    // Skip animation entirely for reduced-motion users
-    if (prefersReducedMotion) {
-      setProgress(100);
-      finish();
-      return;
+    const scene = overlay.current;
+    if (!scene) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const dismiss = () => setComplete(true);
+
+    if (media.matches || window.location.hash || getComputedStyle(scene).visibility === 'hidden') {
+      const frame = requestAnimationFrame(dismiss);
+      return () => cancelAnimationFrame(frame);
     }
 
-    startRef.current = performance.now();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    window.addEventListener('hashchange', dismiss, options);
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape' || event.key === 'Tab') dismiss();
+    }, options);
+    media.addEventListener('change', event => { if (event.matches) dismiss(); }, options);
+    scene.addEventListener('animationend', event => {
+      if (event.target === scene) dismiss();
+    }, options);
+    return () => controller.abort();
+  }, []);
 
-    const tick = (now: number) => {
-      const t = Math.min((now - startRef.current) / LOAD_DURATION, 1);
-      // Ease-out cubic for a natural deceleration
-      const eased = 1 - Math.pow(1 - t, 3);
-      setProgress(Math.round(eased * 100));
-
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        setTimeout(() => setPhase('exit'), EXIT_DELAY);
-        setTimeout(finish, EXIT_DELAY + EXIT_DURATION);
-      }
-    };
-
-    rafRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [prefersReducedMotion, finish]);
-
-  if (phase === 'complete') return null;
+  if (complete) return null;
 
   return (
-    <AnimatePresence>
-      {(
-        <motion.div
-          className='fixed inset-0 z-50 flex flex-col select-none'
-          initial={{ opacity: 1 }}
-          animate={{ opacity: phase === 'exit' ? 0 : 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: EXIT_DURATION / 1000, ease: 'easeInOut' }}
-          style={{
-            backgroundColor: '#050508',
-            backgroundImage: [
-              `linear-gradient(rgba(0,212,255,0.035) 1px, transparent 1px)`,
-              `linear-gradient(90deg, rgba(0,212,255,0.035) 1px, transparent 1px)`,
-            ].join(','),
-            backgroundSize: '48px 48px',
-          }}
-          aria-live='polite'
-          aria-label={`Loading ${progress}%`}
-        >
-          {/* Spacer pushes content to the bottom */}
-          <div className='flex-1' />
+    <div
+      ref={overlay}
+      className={styles.scene}
+      aria-hidden="true"
+      onPointerMove={({ currentTarget, clientX, clientY }) => {
+        currentTarget.style.setProperty('--light-x', `${(clientX / currentTarget.clientWidth - 0.5) * 20}px`);
+        currentTarget.style.setProperty('--light-y', `${(clientY / currentTarget.clientHeight - 0.5) * 14}px`);
+      }}
+      onPointerLeave={({ currentTarget }) => {
+        currentTarget.style.removeProperty('--light-x');
+        currentTarget.style.removeProperty('--light-y');
+      }}
+    >
+      <div className={styles.atmosphere} />
+      <div className={styles.planet} />
+      <div className={styles.stars}>
+        {STARS.map(([x, y, size], index) => (
+          <i key={x} style={{
+            left: x + '%',
+            top: y + '%',
+            width: size,
+            animationDelay: -index * 0.33 + 's',
+          } as CSSProperties} />
+        ))}
+      </div>
 
-          {/* ── Bottom HUD ── */}
-          <div className='px-6 sm:px-8 md:px-12 lg:px-16 pb-8 sm:pb-10 md:pb-12'>
-            {/* Percentage + label row */}
-            <div className='flex items-end justify-between mb-5 md:mb-6'>
-              {/* Left: percentage counter */}
-              <div className='flex items-baseline gap-0.5'>
-                <span
-                  className='text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-bold tabular-nums leading-none'
-                  style={{
-                    color: ACCENT,
-                    fontFamily: 'var(--font-geist), system-ui, monospace',
-                    textShadow: `0 0 30px ${GLOW}, 0 0 60px rgba(0,212,255,0.25)`,
-                  }}
-                >
-                  {progress}
-                </span>
-                <span
-                  className='text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold leading-none'
-                  style={{
-                    color: ACCENT,
-                    fontFamily: 'var(--font-geist), system-ui, monospace',
-                  }}
-                >
-                  %
-                </span>
-              </div>
+      <div className={styles.axes}>
+        <i /><i /><i /><i />
+      </div>
+      <div className={styles.dial} />
 
-              {/* Right: label + signal bars */}
-              <div className='flex flex-col items-end gap-2'>
-                <span
-                  className='text-[10px] md:text-xs tracking-[0.25em] uppercase hidden sm:block'
-                  style={{
-                    color: ACCENT_LABEL,
-                    fontFamily: 'var(--font-geist), system-ui, monospace',
-                  }}
-                >
-                  Data Stream Bandwidth
-                </span>
+      <div className={styles.status}>
+        <p className={styles.title}>Loading</p>
+        <p className={styles.caption}>Syncing modules...</p>
+        <div className={styles.progress}>
+          <span className={styles.track}><i className={styles.fill} /></span>
+        </div>
+      </div>
 
-                {/* Signal bars */}
-                <div className='flex items-end gap-[3px]'>
-                  {BAR_HEIGHTS.map((h, i) => {
-                    const lit = progress >= (i + 1) * 20;
-                    return (
-                      <motion.div
-                        key={i}
-                        className='w-[4px] md:w-[5px] rounded-[1px]'
-                        style={{
-                          height: `${h * 28}px`,
-                          backgroundColor: lit ? ACCENT : ACCENT_DIM,
-                          boxShadow: lit ? `0 0 6px ${GLOW}` : 'none',
-                          transition: 'background-color 0.25s ease, box-shadow 0.25s ease',
-                        }}
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: 0.15 + i * 0.08, duration: 0.3 }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Progress bar ── */}
-            <div
-              className='relative w-full h-[3px] rounded-full overflow-hidden'
-              role='progressbar'
-              aria-valuenow={progress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              style={{ backgroundColor: ACCENT_DIM }}
-            >
-              <div
-                className='absolute inset-y-0 left-0 rounded-full'
-                style={{
-                  width: `${progress}%`,
-                  background: `linear-gradient(90deg, ${ACCENT}, #00e5ff)`,
-                  boxShadow: `0 0 12px ${GLOW}, 0 0 4px rgba(0,212,255,0.4)`,
-                  transition: 'width 0.08s linear',
-                }}
-              />
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      <div className={styles.frame}>
+        <i className={styles.topCorner} /><i className={styles.topCorner} />
+        <i className={styles.bottomCorner} /><i className={styles.bottomCorner} />
+        <span className={styles.mark}><i /><i /><i /></span>
+        <span className={`${styles.readout} ${styles.established}`}>Est. MMXXVI</span>
+        <span className={`${styles.readout} ${styles.sync}`}>System sync</span>
+        <span className={`${styles.readout} ${styles.version}`}>v3.0.0</span>
+      </div>
+    </div>
   );
-};
+}

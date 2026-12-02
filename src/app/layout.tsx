@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import { GeistSans } from "geist/font/sans";
-import { Poppins, Urbanist } from "next/font/google";
+import { GeistMono } from "geist/font/mono";
 import localFont from "next/font/local";
 import "./globals.css";
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-});
-
-const urbanist = Urbanist({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+const urbanist = localFont({
+  src: "../fonts/Urbanist-Variable.woff2",
+  weight: "400 900",
   variable: "--font-urbanist",
+  display: "swap",
 });
 
 const brandonGrotesque = localFont({
@@ -38,7 +33,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-        <body className={`${GeistSans.variable} ${poppins.variable} ${urbanist.variable} ${brandonGrotesque.variable} ${GeistSans.className} antialiased bg-black`}>
+      <body className={`${GeistSans.variable} ${GeistMono.variable} ${urbanist.variable} ${brandonGrotesque.variable} antialiased`}>
         {children}
       </body>
     </html>

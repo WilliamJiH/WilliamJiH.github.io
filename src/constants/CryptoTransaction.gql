@@ -45,12 +45,12 @@ export const cryptoAccountSchema = gql`
   }
   
   extend type Mutation {
-    addCryptoAccount(input: AddCryptoAccountInput!): CryptoAccount)
+    addCryptoAccount(input: AddCryptoAccountInput!): CryptoAccount
     deleteCryptoAccount(accountId: DocumentId!): String
   }
   
   input AddCryptoAccountInput {
-    uesrId: DocumentId!
+    userId: DocumentId!
     provider: String!
     accessToken: String!
     accountId: String

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useClickSound } from '@/hooks/use-click-sound';
 
 interface CornerBracketButtonProps {
@@ -10,6 +10,8 @@ interface CornerBracketButtonProps {
   onClick?: () => void;
   href?: string;
   className?: string;
+  ariaLabel?: string;
+  hasPopup?: boolean;
 }
 
 export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({ 
@@ -17,12 +19,15 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
   variant = 'outline', 
   onClick, 
   href,
+  ariaLabel,
+  hasPopup,
   className = ''
 }) => {
   const playClick = useClickSound(0.2);
+  const reducedMotion = useReducedMotion();
   const [hovered, setHovered] = useState(false);
   const isOutline = variant === 'outline';
-  const bracketColor = isOutline ? 'rgba(255,255,255,0.7)' : 'rgba(0,212,255,0.85)';
+  const bracketColor = isOutline ? 'rgba(255,255,255,0.7)' : 'rgba(177,124,255,0.85)';
   const cornerThickness = hovered ? 2.5 : 2;
 
   const edgeStyle = (
@@ -34,7 +39,7 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
     return {
       position: 'absolute',
       backgroundColor: bracketColor,
-      transition: 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
+      transition: reducedMotion ? undefined : 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
       pointerEvents: 'none',
       zIndex: 1,
       ...(isHorizontal
@@ -62,7 +67,7 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
     return {
       position: 'absolute',
       backgroundColor: bracketColor,
-      transition: 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
+      transition: reducedMotion ? undefined : 'all 250ms cubic-bezier(0.4, 0, 0.2, 1)',
       pointerEvents: 'none',
       zIndex: 1,
       ...(isHorizontal
@@ -81,7 +86,7 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
     };
   };
 
-  const borderColor = isOutline ? 'rgba(255,255,255,0.12)' : 'rgba(0,212,255,0.2)';
+  const borderColor = isOutline ? 'rgba(255,255,255,0.12)' : 'rgba(177,124,255,0.55)';
 
   const baseClass = [
     'relative cursor-pointer px-8 py-3 text-sm tracking-[0.2em] uppercase font-medium inline-block text-center',
@@ -115,10 +120,10 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
   const btnStyle: React.CSSProperties = {
     fontFamily: 'var(--font-brandon), system-ui, sans-serif',
     border: `1px solid ${borderColor}`,
-    ...(isOutline ? {} : { backgroundColor: 'rgba(0,35,45,0.95)' }),
+    ...(isOutline ? {} : { backgroundColor: 'rgba(110,61,173,0.15)' }),
   };
 
-  const handleClick = (e: React.MouseEvent) => {
+  const handleClick = () => {
     playClick();
     if (onClick) onClick();
   };
@@ -129,8 +134,9 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
         href={href}
         className={baseClass}
         style={btnStyle}
-        whileTap={{ scale: 0.97 }}
-        onClick={playClick}
+        whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+        onClick={handleClick}
+        aria-label={ariaLabel}
         {...handlers}
       >
         {inner}
@@ -140,10 +146,13 @@ export const CornerBracketButton: React.FC<CornerBracketButtonProps> = ({
 
   return (
     <motion.button
+      type="button"
       onClick={handleClick}
+      aria-label={ariaLabel}
+      aria-haspopup={hasPopup ? 'dialog' : undefined}
       className={baseClass}
       style={btnStyle}
-      whileTap={{ scale: 0.97 }}
+      whileTap={reducedMotion ? undefined : { scale: 0.97 }}
       {...handlers}
     >
       {inner}

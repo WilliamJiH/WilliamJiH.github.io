@@ -1,131 +1,113 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { cn } from '@/lib/utils';
+import { createContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
-import { useClickSound } from '@/hooks/use-click-sound';
+import { cn } from '@/lib/utils';
 
-export const Modal = ({ children }: { children: React.ReactNode }) => {
-  const [open, setOpen] = useState(false);
+export const ModalScrollContext = createContext<RefObject<HTMLDivElement | null> | undefined>(undefined);
 
-  return (
-    <ModalContext.Provider value={{ open, setOpen }}>
-      {children}
-    </ModalContext.Provider>
-  );
-};
-
-const ModalContext = React.createContext<{
-  open: boolean;
-  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
-}>({
-  open: false,
-  setOpen: () => {},
-});
-
-export const ModalTrigger = ({
+export function Modal({
   children,
   className,
+  labelledBy,
+  closeLabel,
+  onClose,
+  placement = 'center',
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
-}) => {
-  const { setOpen } = React.useContext(ModalContext);
-  const playClick = useClickSound(0.12);
-  return (
-    <div
-      className={cn('relative cursor-pointer', className)}
-      onClick={() => {
-        playClick();
-        setOpen(true);
-      }}
-    >
-      {children}
-    </div>
-  );
-};
+  labelledBy: string;
+  closeLabel: string;
+  onClose: () => void;
+  placement?: 'center' | 'right' | 'project';
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const closing = useRef(false);
 
-export const ModalBody = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
-  const { open, setOpen } = React.useContext(ModalContext);
-  const [mounted, setMounted] = useState(false);
-  const playClick = useClickSound(0.2);
-
-  useEffect(() => {
-    setMounted(true);
-
-    if (!open) return;
-
-    const prevOverflow = document.body.style.overflow;
-    const prevPaddingRight = document.body.style.paddingRight;
-
-    const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = 'hidden';
-    if (scrollBarWidth > 0) {
-      document.body.style.paddingRight = `${scrollBarWidth}px`;
-    }
-
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    const opener = document.activeElement;
+    dialog.showModal();
+    closeRef.current?.focus({ preventScroll: true });
     return () => {
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPaddingRight;
+      dialog.close();
+      if (opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
     };
-  }, [open]);
+  }, []);
 
-  const modalContent = (
-    <AnimatePresence>
-      {open && (
-        <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-4 md:p-10 lg:p-20">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 bg-black backdrop-blur-xl"
-          />
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+  const dismiss = () => {
+    if (closing.current) return;
+    closing.current = true;
+    const animation = panelRef.current?.getAnimations()[0];
+    if (!animation) {
+      onClose();
+      return;
+    }
+    animation.reverse();
+    void animation.finished.then(onClose, onClose);
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={labelledBy}
+      onCancel={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      }}
+      className={cn(
+        'fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-clip bg-transparent text-white',
+        placement === 'right' && 'backdrop:bg-black/40',
+        placement === 'project' && 'backdrop:bg-black backdrop:backdrop-blur-xl',
+        placement === 'center' && 'backdrop:bg-black/80 backdrop:backdrop-blur-sm',
+      )}
+    >
+      <div
+        className={cn(
+          'flex h-full w-full',
+          placement === 'right' && 'justify-end',
+          placement === 'project' && 'items-end justify-center p-4 md:items-center md:p-10 lg:p-20',
+          placement === 'center' && 'items-center justify-center px-4 py-12',
+        )}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dismiss();
+        }}
+      >
+        <div
+          ref={panelRef}
+          className={cn(
+            'relative flex max-h-full w-full min-w-0 flex-col',
+            placement === 'right' && 'dialog-slide-in border-l border-accent/20 bg-black',
+            placement === 'project' && 'project-dialog h-[85dvh] max-h-[85dvh] border border-accent/30 bg-portfolio-panel shadow-2xl md:h-auto',
+            placement === 'center' && 'video-dialog',
+            className,
+          )}
+        >
+          <button
+            ref={closeRef}
+            type="button"
+            aria-label={closeLabel}
+            onClick={dismiss}
             className={cn(
-              'relative w-full max-w-7xl h-[85vh] md:h-auto max-h-[85vh] overflow-hidden bg-[#0a111a] border border-[#00d4ff]/20 rounded-none shadow-2xl flex flex-col mt-16 md:mt-0',
-              className
+              'absolute z-10 grid size-11 cursor-pointer place-items-center transition-colors focus-visible:outline-2 focus-visible:outline-accent',
+              placement === 'right' && 'group top-6 right-6 text-accent hover:bg-accent/10',
+              placement === 'project' && 'top-2 right-2 text-neutral-400 hover:text-white',
+              placement === 'center' && '-top-11 right-0 text-white hover:text-neutral-300',
             )}
           >
-            <button
-              onClick={() => {
-                setOpen(false);
-              }}
-              className="absolute top-4 right-4 text-neutral-400 hover:text-white transition-colors z-10"
-            >
-              <X size={24} />
-            </button>
-            <div className="overflow-y-auto flex-1 custom-scrollbar">
-              {children}
-            </div>
-          </motion.div>
+            <X size={placement === 'center' ? 32 : 24} aria-hidden="true" className={placement === 'right' ? 'transition-transform duration-300 motion-safe:group-hover:rotate-90' : undefined} />
+          </button>
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            <ModalScrollContext.Provider value={scrollRef}>{children}</ModalScrollContext.Provider>
+          </div>
         </div>
-      )}
-    </AnimatePresence>
+      </div>
+    </dialog>
   );
-
-  if (!mounted) return null;
-
-  return createPortal(modalContent, document.body);
-};
-
-export const ModalContent = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
-  return <div className={cn('relative', className)}>{children}</div>;
-};
+}

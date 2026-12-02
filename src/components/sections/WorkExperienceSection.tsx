@@ -23,9 +23,6 @@ export const WorkExperienceSection = forwardRef<HTMLDivElement, SectionProps>(
             <header className='flex-shrink-0 md:w-full lg:w-auto'>
               <motion.h2
                 className='text-4xl sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-2 md:mb-3 text-center md:text-center lg:text-left'
-                style={{
-                  fontFamily: 'var(--font-geist), Geist Sans, system-ui, sans-serif',
-                }}
                 initial={{ opacity: 0, x: -100 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -35,9 +32,6 @@ export const WorkExperienceSection = forwardRef<HTMLDivElement, SectionProps>(
               </motion.h2>
               <motion.h2
                 className='text-4xl sm:text-5xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-center md:text-center lg:text-left'
-                style={{
-                  fontFamily: 'var(--font-geist), Geist Sans, system-ui, sans-serif',
-                }}
                 initial={{ opacity: 0, x: 100 }}
                 whileInView={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
@@ -133,19 +127,16 @@ export const WorkExperienceSection = forwardRef<HTMLDivElement, SectionProps>(
                     <div className='flex-1'>
                       <h3
                         className='text-lg font-semibold text-white mb-1'
-                        style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
                       >
                         {experience.role}
                       </h3>
                       <p
                         className='text-neutral-400 text-sm'
-                        style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
                       >
                         {experience.company} • {experience.duration}
                       </p>
                       <p
                         className='text-neutral-300 text-sm mt-2 text-justify'
-                        style={{ fontFamily: 'var(--font-poppins), system-ui, sans-serif' }}
                       >
                         {experience.description}
                       </p>
