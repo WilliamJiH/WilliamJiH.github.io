@@ -125,9 +125,7 @@ export const Footer: React.FC<{ year: number }> = ({ year }) => {
                 <div className="size-1.5 rounded-full bg-accent/30" />
                 <span className="ml-2 text-neutral-400 uppercase tracking-widest text-[12px]">TERMINAL - bash</span>
               </div>
-              <div className="space-y-2 p-4 md:p-5">
-                <p className="text-accent-soft">guest@portfolio:~$ <span className="text-white">HEAD {PING_PATH}</span></p>
-                <p className={typeof latency === 'number' ? 'text-green-500/80' : 'text-neutral-400'}>HTTP round trip: {latencyText}</p>
+              <div className="p-4 md:p-5">
                 <div className="flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap">
                   <p className="text-accent-soft whitespace-nowrap">guest@portfolio:~$</p>
                   <div className="flex flex-wrap items-center">
@@ -158,7 +156,7 @@ export const Footer: React.FC<{ year: number }> = ({ year }) => {
         <div className="portfolio-container flex flex-wrap items-center justify-between gap-3 text-[10px] tracking-wider text-portfolio-muted">
           <p>© {year} WJ // Designed &amp; Developed with Love</p>
           <a href="#core" className="uppercase text-accent-soft hover:text-white">↑ Back to core</a>
-          <p>V3.0.0-STABLE</p>
+          <p>V3.1.0-STABLE</p>
         </div>
       </div>
     </footer>

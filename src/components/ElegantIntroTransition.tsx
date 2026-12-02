@@ -86,7 +86,7 @@ export function ElegantIntroTransition() {
         <span className={styles.mark}><i /><i /><i /></span>
         <span className={`${styles.readout} ${styles.established}`}>Est. MMXXVI</span>
         <span className={`${styles.readout} ${styles.sync}`}>System sync</span>
-        <span className={`${styles.readout} ${styles.version}`}>v3.0.0</span>
+        <span className={`${styles.readout} ${styles.version}`}>v3.1.0</span>
       </div>
     </div>
   );

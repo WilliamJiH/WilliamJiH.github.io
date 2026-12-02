@@ -7,13 +7,14 @@ import { FaGithub } from 'react-icons/fa';
 import { ContainerScroll } from '@/components/ui/container-scroll-animation';
 
 const CodeBlock = dynamic(() => import('@/components/ui/code-block').then((module) => module.CodeBlock));
+const PORTFOLIO_SHOWCASE = '/personal-website-showcase.webp';
 
 export const PROJECT_CARDS: ProjectCard[] = [
   {
-    src: '/Portfolio Site.png',
+    src: PORTFOLIO_SHOWCASE,
     title: 'Personal Website',
     category: 'Web Application',
-    shortDescription: 'A high-performance personal portfolio built with Next.js, TypeScript, and Framer Motion, featuring immersive animations and interactive HUD elements.',
+    shortDescription: 'My portfolio for software, data, and AI work, with a 3D Travel Map, an interactive work history, and project demos.',
     titleAction: (
       <a
         href='https://github.com/WilliamJiH/WilliamJiH.github.io'
@@ -27,33 +28,30 @@ export const PROJECT_CARDS: ProjectCard[] = [
     ),
     content: (
       <div>
-        <p
-          className='text-neutral-400 text-base md:text-xl max-w-3xl mx-auto'
-        >
-          This modern, responsive personal portfolio showcases my journey as a software engineer through an immersive
-          digital experience. Built from the ground up with Next.js, TypeScript, and Tailwind CSS, the site leverages
-          cutting-edge web technologies including Framer Motion for fluid animations, Aceternity UI for polished
-          components, and advanced CSS techniques for visual effects. The architecture features a component-driven
-          design with TypeScript interfaces for type safety, custom hooks for state management, and optimized
-          performance through Next.js&apos;s built-in features like image optimization and server-side rendering. Key
-          interactive elements include a macOS-inspired floating dock navigation, elegant intro transitions,
-          cursor-following spotlight effects, animated text reveals, and a comprehensive project showcase with embedded
-          media and code examples.
-        </p>
-        <div className='mt-16 mb-12 clear-both'>
-          <div className='relative z-10 py-4'>
-            <ContainerScroll titleComponent="">
-              <Image
-                src='/Personal-Website.png'
-                alt='Personal Website Screenshot'
-                width={1200}
-                height={800}
-                sizes='(min-width: 1024px) 840px, 90vw'
-                className='h-full w-full object-cover'
-                draggable={false}
-              />
-            </ContainerScroll>
-          </div>
+        <div className='mx-auto max-w-3xl space-y-4 text-base leading-relaxed text-neutral-400 md:text-xl'>
+          <p>
+            I built this portfolio with Next.js, TypeScript, Tailwind CSS, Motion, and Three.js to bring my software,
+            data, and AI work together. A violet loading screen leads into a homepage with a cursor-responsive particle
+            wave and a rotating 3D Travel Map that reveals city names on hover.
+          </p>
+          <p>
+            Purple particles connect Tech Stack, Work Experience, and Selected Projects as you scroll. On wider screens,
+            a floating avatar provides navigation, and the experience map opens role details by city. On smaller screens,
+            those roles appear in a dated timeline. The project details include demos, diagrams, and code samples.
+          </p>
+        </div>
+        <div className='mt-8'>
+          <ContainerScroll>
+            <Image
+              src={PORTFOLIO_SHOWCASE}
+              alt='Current portfolio homepage with the violet particle wave, Travel Map, and top navigation'
+              width={1600}
+              height={1000}
+              sizes='(min-width: 1024px) 840px, 90vw'
+              className='block h-auto w-full'
+              draggable={false}
+            />
+          </ContainerScroll>
         </div>
       </div>
     ),

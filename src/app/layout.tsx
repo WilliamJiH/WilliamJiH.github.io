@@ -22,7 +22,7 @@ const brandonGrotesque = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "William Ji",
+  title: "Haohua (William) Ji's Portfolio",
   description: "Full-Stack Developer & Software Engineer",
 };
 

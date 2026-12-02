@@ -1,7 +1,6 @@
 'use client';
 
 import React, { forwardRef, useId, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
 import { useClickSound } from '@/hooks/use-click-sound';
 import { SectionHeading } from './SectionHeading';
@@ -98,7 +97,6 @@ const ProjectBox: React.FC<{ card: ProjectCard }> = ({ card }) => {
 
 export const ProjectsSection = forwardRef<HTMLElement, SectionProps>(
   ({ className = '', id = 'projects-section' }, ref) => {
-    const reduceMotion = useReducedMotion();
     return (
       <section
         id={id}
@@ -109,16 +107,8 @@ export const ProjectsSection = forwardRef<HTMLElement, SectionProps>(
         <div className="portfolio-container">
           <SectionHeading id="projects-heading" title="SELECTED_PROJECTS" detail={PROJECT_CARDS.length + ' featured projects'} />
           <div className="grid grid-cols-1 gap-[1.125rem] md:grid-cols-2 lg:grid-cols-3">
-            {PROJECT_CARDS.map((card, index) => (
-              <motion.div
-                key={card.title}
-                initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={reduceMotion ? { duration: 0 } : { duration: 0.5, delay: index * 0.1 }}
-                viewport={{ once: true }}
-              >
-                <ProjectBox card={card} />
-              </motion.div>
+            {PROJECT_CARDS.map(card => (
+              <ProjectBox key={card.title} card={card} />
             ))}
           </div>
         </div>

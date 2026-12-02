@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import dynamic from 'next/dynamic';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { CornerBracketButton } from '@/components/ui/CornerBracketButton';
+import { HeroBackground } from './HeroBackground';
 
 
 const SciFiGlobe = dynamic(() => import('@/components/SciFiGlobe'), { ssr: false });
@@ -99,7 +100,7 @@ function toRoman(num: number): string {
 }
 
 // ── System ID → Role tag with scramble transition ──────────
-const ROLES = ['Full-stack Developer', 'Data Analyst', 'Vibe Coder'];
+const ROLES = ['Business Analyst', 'Vibe Coder'];
 const SYSTEM_ID_CHARACTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const START_DELAY = 4000;
 const SCRAMBLE_DURATION = 2000;
@@ -244,7 +245,6 @@ export function HeroSection({ year }: { year: number }) {
     () => window.matchMedia(REDUCED_MOTION).matches,
     () => false,
   );
-  const gridRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<HTMLDivElement>(null);
   const [showGlobe, setShowGlobe] = useState(false);
 
@@ -256,19 +256,6 @@ export function HeroSection({ year }: { year: number }) {
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (reduceMotion) return;
-
-    const handleMouseMove = (event: MouseEvent) => {
-      const x = ((event.clientX / window.innerWidth) - 0.5) * 20;
-      const y = ((event.clientY / window.innerHeight) - 0.5) * 15;
-      if (gridRef.current) gridRef.current.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [reduceMotion]);
 
   const wordVariants = {
     hidden: { opacity: 0 },
@@ -288,22 +275,7 @@ export function HeroSection({ year }: { year: number }) {
       className="portfolio-hero relative w-full overflow-hidden"
       aria-labelledby='hero-heading'
     >
-      {/* Background grid */}
-      <div className='grid-perspective' aria-hidden='true'>
-        <div
-          ref={gridRef}
-          className='grid-plane'
-          style={{
-            backgroundImage: [
-              'linear-gradient(rgba(174,151,222,0.045) 1px, transparent 1px)',
-              'linear-gradient(90deg, rgba(174,151,222,0.045) 1px, transparent 1px)',
-            ].join(','),
-            backgroundSize: '48px 48px',
-          }}
-        />
-      </div>
-
-      <div className='hero-floor' aria-hidden='true'><i /><i /></div>
+      <HeroBackground />
 
       {/* Content — two-column on desktop */}
       <div className='portfolio-screen portfolio-hero-content relative z-10 mx-auto flex w-full flex-col'>
@@ -477,7 +449,7 @@ export function HeroSection({ year }: { year: number }) {
           EST.&nbsp;&nbsp;{toRoman(year)}
         </p>
         <p className='text-[9px] tracking-[0.2em] text-accent font-bold mt-0.5'>
-          BUILD 2.0.0-STABLE
+          BUILD 3.1.0-STABLE
         </p>
       </motion.div>
 

@@ -134,7 +134,7 @@ export function WorldMapSection() {
   return (
     <section id="world-map" aria-labelledby="experience-heading" className="portfolio-section portfolio-screen">
       <div className="portfolio-container">
-        <SectionHeading id="experience-heading" title="EXPERIENCE" detail="Professional timeline" />
+        <SectionHeading id="experience-heading" title="WORK_EXPERIENCE" detail="Professional timeline" />
 
         <div className="experience-map portfolio-panel">
           <div className="relative mx-auto aspect-[2/1] w-full max-w-4xl" aria-label="Experience by city" role="group">

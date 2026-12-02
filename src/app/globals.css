@@ -20,7 +20,7 @@ body {
 
 html {
   scrollbar-gutter: stable;
-  scroll-padding-top: var(--portfolio-nav-height);
+  scroll-padding-top: var(--portfolio-scroll-offset);
 }
 
 html:has(dialog[open]) {

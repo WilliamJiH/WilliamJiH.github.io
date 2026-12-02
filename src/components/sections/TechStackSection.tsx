@@ -10,7 +10,7 @@ const GROUPS = [
 export function TechStackSection() {
   const total = GROUPS.reduce((count, group) => count + group.items.length, 0);
   return (
-    <section id="tech-stack" className="portfolio-section" aria-labelledby="tech-heading">
+    <section id="tech-stack" className="portfolio-section portfolio-screen" aria-labelledby="tech-heading">
       <div className="portfolio-container">
         <SectionHeading id="tech-heading" title="TECH_STACKS" detail={total + ' technologies / ' + GROUPS.length + ' domains'} />
         <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
